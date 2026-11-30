@@ -1,62 +1,38 @@
 # Public Dataset Lab
 
-Reproducible preprocessing and exploratory analysis of public datasets across data modalities and application domains.
-
-## Organization
-
-- `studies/`: research questions, dataset configurations, notebooks, and readable reports. A study may use multiple datasets.
-- `src/datasets/`: dataset acquisition and loading adapters.
-- `src/preprocessing/`: reusable transformations.
-- `src/analysis/`: reusable statistics and data-quality checks.
-- `src/visualization/`: reusable plotting functions.
-- `tests/`: focused tests for data loading and transformations.
-- `data/`: ignored local cache of original and derived data.
+Notes and code for exploring and preprocessing public datasets.
 
 ## Studies
 
-- [Human Activity Recognition](studies/human_activity_recognition/README.md) uses HAPT (UCI 341) for its first study.
-- [Image Classification](studies/image_classification/README.md) is awaiting a dataset.
+- [Human Activity Recognition](studies/human_activity_recognition/README.md) · HAPT (UCI 341)
+- [Image Classification](studies/image_classification/README.md) · planned
 
-Each study README will summarize the findings and link to notebooks with rendered outputs and selected figures.
+The study READMEs list the datasets and link to the notebooks. Open a notebook
+on GitHub to see the analysis, results, and plots.
 
-## Dataset acquisition
+## Setup
 
-This project is not tied to a single provider. Depending on the dataset, acquisition may use a repository client, direct HTTP download, an API, a dataset library, or a documented manual download.
-
-In each study README, link to the project reference and record the dataset ID and version,
-retrieval date, license, exact acquisition steps, and any client version or
-access requirements. Document the expected files, checksums, loading steps,
-and how the local cache is reused. Keep credentials in environment variables.
-
-Store original files unchanged under `data/<dataset_id>/raw/`. Use
-`interim/` for intermediate outputs and `processed/` for final outputs
-that can be regenerated. The entire local data cache is ignored by Git.
-
-## Environment
-
-The project targets Python 3.11. Use `uv` to install the dependencies from
-the committed lockfile.
+Use Python 3.11 and install the dependencies with `uv`:
 
 ```sh
 uv sync --locked
-uv run --locked python -m unittest discover -s tests
 ```
 
-## Adding a study
+For notebook support, run `uv sync --locked --group notebook`.
 
-In the study README:
+## Where things go
 
-1. Describe the context and analysis questions.
-2. Document datasets and acquisition, including schema, units, and labels.
-3. List reproduction commands, configuration files, and notebook order.
-4. Summarize exploratory checks, preprocessing choices, and their effects.
-5. Present findings, limitations, figures, and source references.
+- `studies/` contains the notebooks and their settings in `configs/`.
+- `src/datasets/` contains the download and loading code.
+- `src/preprocessing/`, `src/analysis/`, and `src/visualization/` hold code shared across studies.
+- `data/` is a local cache excluded from Git. Original files go in `data/<dataset_id>/raw/`, with generated files in `interim/` or `processed/`.
 
-Use `configs/` for study parameters, `notebooks/` for ordered analyses, and
-`reports/figures/` for selected figures. Keep format-specific code in loading
-adapters and reusable transformations in the Python package. For predictive
-studies, define splits before fitting transformations and keep related samples
-together to avoid leakage. Record random seeds where relevant.
+Each notebook explains how to get its data and rerun the analysis. Include the
+source, version, license, download steps, and checksum when available. Use
+environment variables for credentials.
+
+For predictive studies, split related samples as a group before fitting
+preprocessing steps. Record the seed when a step uses randomness.
 
 ## References
 

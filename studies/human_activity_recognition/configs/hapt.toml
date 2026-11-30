@@ -1,0 +1,11 @@
+[windowing]
+window_duration_s = 2.56
+overlap_ratio = 0.5
+incomplete = "keep"
+
+[labeling]
+min_label_fraction = 0.8
+
+[quality]
+require_complete = true
+max_nonfinite_fraction = 0.0

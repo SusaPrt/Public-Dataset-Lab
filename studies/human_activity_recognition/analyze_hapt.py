@@ -2,17 +2,20 @@
 
 from collections import Counter
 from pathlib import Path
-
-import matplotlib.pyplot as plt
-import numpy as np
+import tomllib
 
 from analysis import assess_window_quality, window_distribution
 from datasets.hapt import SAMPLING_RATE_HZ, download_hapt, iter_hapt_recordings
 from preprocessing import label_windows, segment_windows
 
 
-def main() -> None:
-    archive = download_hapt()
+def analyze_hapt(archive: Path | None = None) -> tuple[dict, list[int]]:
+    """Print quality and class counts and return the distribution for plotting."""
+    study_dir = Path(__file__).resolve().parent
+    with (study_dir / "configs/hapt.toml").open("rb") as file:
+        config = tomllib.load(file)
+    if archive is None:
+        archive = download_hapt()
     labels, subjects = [], []
     rejection_counts = Counter()
     recordings = samples = candidates = retained_pure = 0
@@ -24,11 +27,12 @@ def main() -> None:
         seen_subjects.add(recording.subject_id)
         windows = list(segment_windows(
             recording.signals, sampling_rate_hz=SAMPLING_RATE_HZ,
-            window_duration_s=2.56, overlap_ratio=0.5, incomplete="keep",
+            **config["windowing"],
         ))
         candidates += len(windows)
-        decisions = label_windows(windows, recording.sample_labels, min_label_fraction=0.8)
-        for decision, quality in zip(decisions, assess_window_quality(windows), strict=True):
+        decisions = label_windows(windows, recording.sample_labels, **config["labeling"])
+        checks = assess_window_quality(windows, **config["quality"])
+        for decision, quality in zip(decisions, checks, strict=True):
             rejection_counts.update(quality.rejection_reasons)
             if decision.rejection_reason is not None:
                 rejection_counts[decision.rejection_reason] += 1
@@ -40,26 +44,14 @@ def main() -> None:
     counts = window_distribution(labels, subjects)
     activities = sorted(counts, key=lambda activity: (-sum(counts[activity].values()), activity))
     subject_ids = sorted(seen_subjects)
-    matrix = np.array([[counts[activity].get(subject, 0) for subject in subject_ids]
-                       for activity in activities])
-    fig, ax = plt.subplots(figsize=(12, 5), layout="constrained")
-    image = ax.imshow(matrix, aspect="auto", cmap="Blues", vmin=0)
-    ax.set_xticks(range(len(subject_ids)), subject_ids, fontsize=8)
-    ax.set_yticks(range(len(activities)), activities, fontsize=9)
-    ax.set(xlabel="Subject ID", title="HAPT windows retained by activity and subject")
-    fig.colorbar(image, ax=ax, label="Window count")
-    output = Path(__file__).resolve().parent / "reports/figures/hapt-windows-by-subject.png"
-    fig.savefig(output, dpi=150)
-    plt.close(fig)
-
     print(f"Recordings: {recordings} | Subjects: {len(subject_ids)} | Samples: {samples:,}")
     print(f"Candidate windows: {candidates:,} | Retained: {len(labels):,}")
     print(f"Retained at 100% label coverage: {retained_pure:,}")
     print(f"Rejection flags (may overlap): {dict(sorted(rejection_counts.items()))}")
     for activity in activities:
         print(f"{activity}: {sum(counts[activity].values()):,} windows")
-    print(f"Figure: {output}")
+    return counts, subject_ids
 
 
 if __name__ == "__main__":
-    main()
+    analyze_hapt()
