@@ -1,0 +1,34 @@
+# Downloaded data and test files
+/data/
+/tests/
+
+# Local credentials and environment
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Python bytecode and packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+/build/
+/dist/
+
+# Test, lint, and type-checker caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+/htmlcov/
+
+# Jupyter autosaves
+.ipynb_checkpoints/
+
+# Operating system and local IDE files
+.DS_Store
+Thumbs.db
+.idea/

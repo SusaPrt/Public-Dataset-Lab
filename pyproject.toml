@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "public-dataset-lab"
+version = "0.1.0"
+description = "Reproducible preprocessing and analysis of public datasets"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = ["numpy", "matplotlib"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datasets", "src/preprocessing", "src/analysis", "src/visualization"]
+
+[dependency-groups]
+notebook = [
+    "ipykernel>=7.4.0",
+    "nbclient>=0.11.0",
+]
