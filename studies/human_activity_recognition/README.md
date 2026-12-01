@@ -8,7 +8,14 @@ This package focuses on the recognition of human activities using smartphone sen
 
 ### HAPT notebooks
 
-1. [Explore the raw data](notebooks/01_hapt_load.ipynb)
-2. [Segment, filter, and prepare features](notebooks/02_hapt_preprocessing.ipynb)
-3. [Train and compare HAR models](notebooks/03_hapt_models.ipynb)
+1. [Explore the raw data](HAPT/01_hapt_load.ipynb)
+2. [Segment, filter, and prepare features](HAPT/02_hapt_preprocessing.ipynb)
+3. [Train and compare HAR models](HAPT/03_hapt_models.ipynb)
 
+## PAMAP2 notebooks
+
+1. [Explore the raw data](PAMAP2/01_pamap2_load.ipynb)
+2. [Segment and compare sensor quality](PAMAP2/02_pamap2_preprocessing.ipynb)
+3. [Train and compare HAR models](PAMAP2/03_pamap2_models.ipynb)
+
+Run notebook 02 before 03 to generate the local feature archive.
