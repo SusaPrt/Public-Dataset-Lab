@@ -4,8 +4,10 @@ Notes and code for exploring and preprocessing public datasets.
 
 ## Studies
 
-- [Human Activity Recognition](studies/human_activity_recognition/README.md) · HAPT (UCI 341)
+- [Human Activity Recognition](studies/human_activity_recognition/README.md) - work in progress
 - [Image Classification](studies/image_classification/README.md) · planned
+- [Time Series Forecasting](studies/time_series_forecasting/README.md) · planned
+- [Text Classification](studies/text_classification/README.md) · planned
 
 The study READMEs list the datasets and link to the notebooks. Open a notebook
 on GitHub to see the analysis, results, and plots.
@@ -33,7 +35,3 @@ environment variables for credentials.
 
 For predictive studies, split related samples as a group before fitting
 preprocessing steps. Record the seed when a step uses randomness.
-
-## References
-
-- Reyes-Ortiz, J., Anguita, D., Oneto, L., & Parra, X. (2015). *Smartphone-Based Recognition of Human Activities and Postural Transitions* [Data set]. UCI Machine Learning Repository. [DOI 10.24432/C54G7M](https://doi.org/10.24432/C54G7M).
