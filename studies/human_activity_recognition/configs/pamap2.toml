@@ -10,3 +10,6 @@ min_label_fraction = 0.8
 [quality]
 require_complete = true
 max_nonfinite_fraction = 0.0
+
+[features]
+statistics = ["mean", "std", "min", "max", "rms"]

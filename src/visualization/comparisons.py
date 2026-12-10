@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from math import ceil
+from typing import Literal
 
 import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
@@ -17,9 +18,11 @@ def plot_confusion_matrices(
     display_labels: Sequence[str] | None = None,
     columns: int = 3,
     annotate: bool = False,
+    normalize: Literal["true", "pred", "all"] | None = "true",
+    cmap: str = "Blues",
 ) -> Figure:
-    """Compare true-normalized confusion matrices with a common color scale."""
-    from sklearn.metrics import ConfusionMatrixDisplay
+    """Compare confusion matrices with a common scale for counts or proportions."""
+    from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix
 
     if not comparisons or columns < 1:
         raise ValueError("Provide at least one comparison and a positive column count.")
@@ -30,18 +33,24 @@ def plot_confusion_matrices(
         rows, columns, squeeze=False, figsize=(4.5 * columns, 4.1 * rows), layout="constrained",
     )
     names = list(labels) if display_labels is None else list(display_labels)
-    for axis, (name, (actual, predicted)) in zip(axes.flat, comparisons.items()):
-        matrix = ConfusionMatrixDisplay.from_predictions(
-            actual, predicted, labels=labels, display_labels=names,
-            normalize="true", values_format=".2f", include_values=annotate,
-            cmap="Blues", colorbar=False, ax=axis, im_kw={"vmin": 0, "vmax": 1},
+    matrices = {
+        name: confusion_matrix(actual, predicted, labels=labels, normalize=normalize)
+        for name, (actual, predicted) in comparisons.items()
+    }
+    vmax = max(1, *(matrix.max() for matrix in matrices.values())) if normalize is None else 1
+    for axis, (name, values) in zip(axes.flat, matrices.items()):
+        matrix = ConfusionMatrixDisplay(values, display_labels=names).plot(
+            values_format="d" if normalize is None else ".2f", include_values=annotate,
+            cmap=cmap, colorbar=False, ax=axis, im_kw={"vmin": 0, "vmax": vmax},
             xticks_rotation="vertical" if len(names) > 5 else "horizontal",
         )
         axis.tick_params(labelsize=8)
         axis.set_title(name)
     for axis in list(axes.flat)[len(comparisons):]:
         axis.set_visible(False)
-    fig.colorbar(matrix.im_, ax=list(axes.flat), label="Share of true class", shrink=0.8)
+    scale_label = {None: "Count", "true": "Share of true class",
+                   "pred": "Share of predicted class", "all": "Share of all samples"}
+    fig.colorbar(matrix.im_, ax=list(axes.flat), label=scale_label[normalize], shrink=0.8)
     return fig
 
 
@@ -50,8 +59,10 @@ def plot_count_heatmaps(
     *,
     row_labels: Sequence,
     column_labels: Sequence,
-    xlabel: str = "Subject ID",
+    xlabel: str = "Column",
+    ylabel: str | None = None,
     colorbar_label: str = "Count",
+    cmap: str = "Blues",
 ) -> Figure:
     """Compare count matrices on the same row, column, and color scales."""
     if not matrices:
@@ -63,34 +74,48 @@ def plot_count_heatmaps(
     fig, axes = plt.subplots(1, len(values), figsize=(12, 5), sharey=True, squeeze=False, layout="constrained")
     vmax = max(1, *(matrix.max(initial=0) for matrix in values))
     for axis, title, matrix in zip(axes.flat, matrices, values, strict=True):
-        image = axis.imshow(matrix, aspect="auto", cmap="Blues", vmin=0, vmax=vmax)
+        image = axis.imshow(matrix, aspect="auto", cmap=cmap, vmin=0, vmax=vmax)
         axis.set_xticks(range(len(column_labels)), column_labels, rotation=45, fontsize=8)
         axis.set_yticks(range(len(row_labels)), row_labels, fontsize=9)
-        axis.set(xlabel=xlabel, title=title)
+        axis.set(xlabel=xlabel, ylabel=ylabel, title=title)
     fig.colorbar(image, ax=list(axes.flat), label=colorbar_label)
     return fig
 
 
 def plot_grouped_bars(
-    categories: Sequence[str],
+    categories: Sequence[object],
     series: Mapping[str, ArrayLike],
     *,
     ylabel: str,
     title: str,
     ax: Axes | None = None,
+    xlabel: str | None = None,
+    stacked: bool = False,
+    colors: Sequence[str] | None = None,
 ) -> Axes:
-    """Draw aligned bars for multiple series over the same categories."""
+    """Draw multiple aligned or stacked series over shared categories."""
     if not series:
         raise ValueError("Provide at least one series.")
     if ax is None:
         _, ax = plt.subplots(layout="constrained")
     positions = np.arange(len(categories))
-    width = 0.8 / len(series)
+    if colors is not None and len(colors) != len(series):
+        raise ValueError("Provide one color per series.")
+    width = 0.8 if stacked else 0.8 / len(series)
+    bottom = np.zeros(len(categories))
     for index, (name, values) in enumerate(series.items()):
-        offset = (index - (len(series) - 1) / 2) * width
-        ax.bar(positions + offset, values, width=width, label=name)
+        heights = np.asarray(values, dtype=float)
+        if heights.shape != positions.shape:
+            raise ValueError("Provide one value per category in each series.")
+        color = None if colors is None else colors[index]
+        if stacked:
+            ax.bar(positions, heights, bottom=bottom, width=width, label=name, color=color)
+            bottom = bottom + heights
+        else:
+            offset = (index - (len(series) - 1) / 2) * width
+            ax.bar(positions + offset, heights, width=width, label=name, color=color)
     ax.set_xticks(positions, categories)
-    ax.set(ylabel=ylabel, title=title)
+    ax.set(xlabel=xlabel, ylabel=ylabel, title=title)
     if len(series) > 1:
         ax.legend()
     return ax

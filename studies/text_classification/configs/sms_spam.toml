@@ -22,3 +22,8 @@ alpha = 0.5
 
 [triage]
 target_precision = 0.98
+
+[text_normalization]
+unicode_form = "NFKC"
+casefold = true
+collapse_whitespace = true

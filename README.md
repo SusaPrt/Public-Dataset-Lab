@@ -31,7 +31,11 @@ For notebook support, run `uv sync --locked --group notebook`.
 - `data/` is a local cache excluded from Git. Original files go in `data/<dataset_id>/raw/`, with generated files in `interim/` or `processed/`.
 
 Use the shared functions in `src/` for recurring preprocessing and plots.
-Keep dataset choices, settings, and interpretation in the study notebooks.
+Keep dataset choices and interpretation in the notebooks, and adjustable
+settings in `configs/`. Reuse configurable preprocessing steps such as
+`WindowSegmenter`, `WindowStatistics`, and `TextDeduplicator`. For plots,
+pass the labels, units, and series from the notebook rather than encoding
+them in the plotting function.
 
 Each notebook explains how to get its data and rerun the analysis. Include the
 source, version, license, download steps, and checksum when available. Use

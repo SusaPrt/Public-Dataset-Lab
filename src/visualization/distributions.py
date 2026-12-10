@@ -8,6 +8,8 @@ from matplotlib.figure import Figure
 import numpy as np
 from numpy.typing import ArrayLike
 
+from .comparisons import plot_grouped_bars
+
 
 def plot_subject_durations(
     sample_counts: Mapping[int, tuple[int, int]], *, sampling_rate_hz: float
@@ -23,12 +25,35 @@ def plot_subject_durations(
     unannotated = unannotated / (60 * sampling_rate_hz)
 
     fig, ax = plt.subplots(figsize=(max(8, len(subjects) / 3), 4), layout="constrained")
-    positions = np.arange(len(subjects))
-    ax.bar(positions, annotated, label="Annotated", color="tab:blue")
-    ax.bar(positions, unannotated, bottom=annotated, label="Unannotated / transient", color="0.75")
-    ax.set_xticks(positions, subjects)
-    ax.set(xlabel="Subject ID", ylabel="Recorded duration (min)", title="Recording duration by subject")
-    ax.legend()
+    plot_grouped_bars(
+        subjects, {"Annotated": annotated, "Unannotated / transient": unannotated},
+        xlabel="Subject ID", ylabel="Recorded duration (min)", title="Recording duration by subject",
+        stacked=True, colors=("tab:blue", "0.75"), ax=ax,
+    )
+    return fig
+
+
+def plot_numeric_distributions(
+    panels: Mapping[str, Mapping[str, ArrayLike]],
+    *,
+    units: Mapping[str, str] | None = None,
+    whiskers: tuple[float, float] = (5, 95),
+) -> Figure:
+    """Plot finite numeric values grouped into named panels and series."""
+    if not panels or any(not series for series in panels.values()):
+        raise ValueError("Provide at least one series for each distribution panel.")
+    height = max(3, max(map(len, panels.values())) * 0.45)
+    fig, grid = plt.subplots(
+        1, len(panels), squeeze=False, figsize=(6 * len(panels), height), layout="constrained",
+    )
+    for ax, (title, series) in zip(grid[0], panels.items(), strict=True):
+        columns = [np.asarray(values, dtype=float).ravel() for values in series.values()]
+        finite = [values[np.isfinite(values)] for values in columns]
+        ax.boxplot(finite, orientation="horizontal", whis=whiskers, showfliers=False)
+        ax.set_yticks(range(1, len(series) + 1), list(series))
+        ax.invert_yaxis()
+        ax.set(xlabel=units.get(title, "") if units else "", title=title)
+        ax.grid(axis="x", alpha=0.25)
     return fig
 
 
@@ -42,26 +67,16 @@ def plot_imu_distributions(
     """
     if not samples_by_position:
         raise ValueError("Provide at least one sensor position.")
-    acceleration, gyroscope, labels = [], [], []
+    acceleration, gyroscope = {}, {}
     for position, signals in samples_by_position.items():
         values = np.asarray(signals)
         if values.ndim != 2 or values.shape[1] != 6:
             raise ValueError(f"{position} must have six channels: acc xyz and gyro xyz.")
-        finite = [column[np.isfinite(column)] for column in values.T]
-        acceleration.extend(finite[:3])
-        gyroscope.extend(finite[3:])
-        labels.extend(f"{position.capitalize()} · {axis}" for axis in "xyz")
+        labels = [f"{position.capitalize()} · {axis}" for axis in "xyz"]
+        acceleration.update(zip(labels, values[:, :3].T, strict=True))
+        gyroscope.update(zip(labels, values[:, 3:].T, strict=True))
 
-    fig, axes = plt.subplots(
-        1, 2, figsize=(12, max(3, len(labels) * 0.45)), layout="constrained",
+    return plot_numeric_distributions(
+        {"Accelerometer": acceleration, "Gyroscope": gyroscope},
+        units={"Accelerometer": acceleration_unit, "Gyroscope": "rad/s"},
     )
-    for ax, values, title, unit in zip(
-        axes, (acceleration, gyroscope), ("Accelerometer", "Gyroscope"),
-        (acceleration_unit, "rad/s"), strict=True,
-    ):
-        ax.boxplot(values, orientation="horizontal", whis=(5, 95), showfliers=False)
-        ax.set_yticks(range(1, len(labels) + 1), labels)
-        ax.invert_yaxis()
-        ax.set(xlabel=unit, title=title)
-        ax.grid(axis="x", alpha=0.25)
-    return fig

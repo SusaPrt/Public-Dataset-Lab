@@ -2,17 +2,21 @@
 
 from .balancing import balance_windows
 from .distribution import window_distribution
-from .features import WINDOW_STATISTICS, window_statistics
+from .features import WINDOW_STATISTICS, WindowStatistics, window_statistics
 from .labeling import WindowLabel, label_windows
-from .text import deduplicate_text, make_tfidf
+from .text import TextDeduplicator, TextNormalizer, deduplicate_text, make_tfidf
 from .window_quality import WindowQuality, assess_window_quality
-from .windowing import SignalWindow, segment_windows
+from .windowing import SignalWindow, WindowSegmenter, segment_windows
 
 __all__ = [
     "WINDOW_STATISTICS",
     "SignalWindow",
+    "TextDeduplicator",
+    "TextNormalizer",
     "WindowLabel",
     "WindowQuality",
+    "WindowSegmenter",
+    "WindowStatistics",
     "assess_window_quality",
     "balance_windows",
     "deduplicate_text",

@@ -28,7 +28,7 @@ def segment_windows(
     timestamps_s: ArrayLike | None = None,
     max_gap_s: float | None = None,
 ) -> Iterator[SignalWindow]:
-    """Segment one recording shaped (samples,) or (samples, channels).
+    """Segment one recording shaped (samples, ...), preserving trailing axes.
 
     Call separately for each subject and session. With timestamps, a gap above
     max_gap_s starts a new segment (default: 1.5 sampling periods). The sampling
@@ -40,8 +40,8 @@ def segment_windows(
     Samples are unmodified slices and may share memory with the input.
     """
     samples = np.asarray(signals)
-    if samples.ndim not in (1, 2) or (samples.ndim == 2 and samples.shape[1] == 0):
-        raise ValueError("signals must be shaped (samples,) or (samples, channels)")
+    if samples.ndim == 0 or not all(samples.shape[1:]):
+        raise ValueError("signals must have a leading sample axis and nonempty trailing axes")
     if not math.isfinite(sampling_rate_hz) or sampling_rate_hz <= 0:
         raise ValueError("sampling_rate_hz must be finite and positive")
     if not math.isfinite(window_duration_s) or window_duration_s <= 0:
@@ -82,3 +82,23 @@ def segment_windows(
             start += stride
         if incomplete == "keep" and covered_until < right:
             yield SignalWindow(start, right, samples[start:right], complete=False)
+
+
+@dataclass(frozen=True)
+class WindowSegmenter:
+    """Store segmentation parameters for reuse across recordings."""
+
+    sampling_rate_hz: float = 50
+    window_duration_s: float = 2.56
+    overlap_ratio: float = 0.5
+    incomplete: Literal["drop", "keep"] = "drop"
+    max_gap_s: float | None = None
+
+    def transform(
+        self, signals: ArrayLike, *, timestamps_s: ArrayLike | None = None,
+    ) -> Iterator[SignalWindow]:
+        return segment_windows(
+            signals, sampling_rate_hz=self.sampling_rate_hz,
+            window_duration_s=self.window_duration_s, overlap_ratio=self.overlap_ratio,
+            incomplete=self.incomplete, timestamps_s=timestamps_s, max_gap_s=self.max_gap_s,
+        )

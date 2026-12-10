@@ -10,3 +10,8 @@ sublinear_tf = true
 [logistic_regression]
 C = 1.0
 max_iter = 1000
+
+[text_normalization]
+unicode_form = "NFKC"
+casefold = true
+collapse_whitespace = true
