@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from preprocessing.windowing import SignalWindow
+from .windowing import SignalWindow
 
 
 @dataclass(frozen=True)
